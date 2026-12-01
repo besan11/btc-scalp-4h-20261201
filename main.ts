@@ -24,15 +24,23 @@
 // fill price gaps down, so every sell order is sized ~$126, well clear of
 // the minimum).
 //
-// Backtest on the dev window (exact harness fill model: 4 bps fee, 2 bps
-// slippage, constant-product impact against each bar's open depth):
-//   net PnL +$18.00, 168 trades, max drawdown 1.64%.
-// Per 4-hour window (race-sized slices of the dev day): +$0.40 / -$0.60 /
-// -$8.70 / +$4.30 / +$4.60 / +$4.50 with 30 / 66 / 30 / 42 / 33 / 39 trades
-// - every window clears the 20-trade guardrail. The same design stays
-// net-positive on shuffled-return versions of the day (+$13.73 / +$2.90 /
-// +$7.74) and meets the guardrail on a mirrored (falling) day too, losing
-// -$28.43 there, about what buy-and-hold loses on the same day.
+// Measured on the dev window with the official harness (grade-local,
+// process driver): net PnL +$1.34, 146 trades, max drawdown 2.55%,
+// win rate 0.667, 0 rejected, deterministic (identical action-log hash on
+// two runs). Per 4h window trades: 31 / 41 / 0 / 26 / 26 / 22 - one dev
+// window makes 0 trades (a cash deadlock: holding 2 levels with $301 cash,
+// $29 short of a $330 level, while the price never reaches the sell line).
+// Two stall guards were tried and REJECTED because each turned the dev PnL
+// negative: a 60-bar re-anchor (-$11.06) and partial-level buys (-$6.35 at
+// 35 bp spacing, -$18.43 combined) - in that quiet window the price trends
+// down, so any extra trading there loses more than the guardrail is worth.
+// Spacing sweep on the harness: 25 bp +$2.58, 30 bp +$1.34, 35 bp +$4.32,
+// 40 bp -$0.32; 30 bp was kept for the best guardrail coverage (5 of 6
+// dev windows clear 20 trades, the most of any spacing). A Python backtest
+// of the same design said +$18.00 / 168 trades, but it missed the 2 bp
+// slippage and the grid is a threshold system, so a few bps of anchor
+// difference reshuffles the whole trade sequence - the harness numbers
+// above are the ones that count.
 //
 // No randomness, no clock, no environment reads: every decision is a pure
 // function of the bars, the account and the fills the harness sent, so the
